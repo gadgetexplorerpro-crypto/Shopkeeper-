@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.webkit.WebView
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -20,14 +21,42 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import java.io.File
+import androidx.core.content.FileProvider
 
 object LegalComplianceUrls {
-    const val GITHUB_PAGES_BASE = "https://gadgetexplorerpro.github.io/shopkeeper"
-    const val PRIVACY_POLICY_URL = "$GITHUB_PAGES_BASE/privacy-policy.html"
-    const val TERMS_CONDITIONS_URL = "$GITHUB_PAGES_BASE/terms.html"
-    const val DELETE_ACCOUNT_URL = "$GITHUB_PAGES_BASE/delete-account.html"
-    const val DELETE_DATA_URL = "$GITHUB_PAGES_BASE/delete-data.html"
+    private const val PREF_NAME = "shopkeeper_legal_urls"
+    private const val KEY_GITHUB_BASE = "github_base_url"
+    const val DEFAULT_GITHUB_BASE = "https://gadgetexplorerpro.github.io/shopkeeper"
     const val SUPPORT_EMAIL = "gadgetexplorerpro@gmail.com"
+
+    fun getGitHubBaseUrl(context: Context): String {
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_GITHUB_BASE, DEFAULT_GITHUB_BASE)
+            ?.trim()
+            ?.trimEnd('/')
+            ?.ifBlank { DEFAULT_GITHUB_BASE }
+            ?: DEFAULT_GITHUB_BASE
+    }
+
+    fun setGitHubBaseUrl(context: Context, url: String) {
+        val cleaned = url.trim().trimEnd('/').ifBlank { DEFAULT_GITHUB_BASE }
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_GITHUB_BASE, cleaned)
+            .apply()
+    }
+
+    fun privacyPolicyUrl(baseUrl: String = DEFAULT_GITHUB_BASE) = "$baseUrl/privacy-policy.html"
+    fun termsConditionsUrl(baseUrl: String = DEFAULT_GITHUB_BASE) = "$baseUrl/terms.html"
+    fun deleteAccountUrl(baseUrl: String = DEFAULT_GITHUB_BASE) = "$baseUrl/delete-account.html"
+    fun deleteDataUrl(baseUrl: String = DEFAULT_GITHUB_BASE) = "$baseUrl/delete-data.html"
+
+    const val PRIVACY_POLICY_URL = "$DEFAULT_GITHUB_BASE/privacy-policy.html"
+    const val TERMS_CONDITIONS_URL = "$DEFAULT_GITHUB_BASE/terms.html"
+    const val DELETE_ACCOUNT_URL = "$DEFAULT_GITHUB_BASE/delete-account.html"
+    const val DELETE_DATA_URL = "$DEFAULT_GITHUB_BASE/delete-data.html"
 
     fun copyUrlToClipboard(context: Context, label: String, url: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -35,11 +64,24 @@ object LegalComplianceUrls {
         Toast.makeText(context, "$label URL copied", Toast.LENGTH_SHORT).show()
     }
 
-    fun openExternalUrl(context: Context, url: String) {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    fun shareHtmlAssetFile(context: Context, assetFileName: String, title: String) {
+        runCatching {
+            val outDir = File(context.cacheDir, "pdfs").apply { mkdirs() }
+            val outFile = File(outDir, assetFileName)
+            context.assets.open("legal/$assetFileName").use { input ->
+                outFile.outputStream().use { output -> input.copyTo(output) }
+            }
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/html"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, title)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(Intent.createChooser(intent, "Share $assetFileName").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure {
+            Toast.makeText(context, "Could not share HTML file: ${it.message}", Toast.LENGTH_SHORT).show()
         }
-        runCatching { context.startActivity(intent) }
     }
 }
 
@@ -130,13 +172,23 @@ fun LegalDocumentDialog(
 ) {
     val context = LocalContext.current
     var selectedTab by remember(initialTab) { mutableStateOf(initialTab) }
+    var githubBaseUrl by remember { mutableStateOf(LegalComplianceUrls.getGitHubBaseUrl(context)) }
+    var isEditingBaseUrl by remember { mutableStateOf(false) }
+    var showHtmlPreview by remember { mutableStateOf(false) }
+    var showSetupGuide by remember { mutableStateOf(false) }
     var deleteConfirmationText by remember { mutableStateOf("") }
     var showConfirmWipeStep by remember { mutableStateOf(false) }
 
     val activeUrl = when (selectedTab) {
-        LegalDocumentTab.PRIVACY -> LegalComplianceUrls.PRIVACY_POLICY_URL
-        LegalDocumentTab.TERMS -> LegalComplianceUrls.TERMS_CONDITIONS_URL
-        LegalDocumentTab.DELETE_ACCOUNT_DATA -> LegalComplianceUrls.DELETE_ACCOUNT_URL
+        LegalDocumentTab.PRIVACY -> LegalComplianceUrls.privacyPolicyUrl(githubBaseUrl)
+        LegalDocumentTab.TERMS -> LegalComplianceUrls.termsConditionsUrl(githubBaseUrl)
+        LegalDocumentTab.DELETE_ACCOUNT_DATA -> LegalComplianceUrls.deleteAccountUrl(githubBaseUrl)
+    }
+
+    val assetFileName = when (selectedTab) {
+        LegalDocumentTab.PRIVACY -> "privacy-policy.html"
+        LegalDocumentTab.TERMS -> "terms.html"
+        LegalDocumentTab.DELETE_ACCOUNT_DATA -> "delete-account.html"
     }
 
     AlertDialog(
@@ -181,36 +233,128 @@ fun LegalDocumentDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            "GitHub Pages URL (Play Console):",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(activeUrl, style = MaterialTheme.typography.bodySmall)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Play Console GitHub Pages URL:",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            TextButton(
+                                onClick = { isEditingBaseUrl = !isEditingBaseUrl },
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                            ) {
+                                Text(if (isEditingBaseUrl) "Done" else "Edit Repo URL", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+
+                        if (isEditingBaseUrl) {
+                            OutlinedTextField(
+                                value = githubBaseUrl,
+                                onValueChange = {
+                                    githubBaseUrl = it
+                                    LegalComplianceUrls.setGitHubBaseUrl(context, it)
+                                },
+                                label = { Text("Your GitHub Pages Base URL") },
+                                placeholder = { Text("https://username.github.io/repo-name") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        } else {
+                            Text(activeUrl, style = MaterialTheme.typography.bodySmall)
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             OutlinedButton(
                                 onClick = { LegalComplianceUrls.copyUrlToClipboard(context, selectedTab.name, activeUrl) },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                             ) {
-                                Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text("Copy URL", style = MaterialTheme.typography.labelSmall)
                             }
-                            OutlinedButton(
-                                onClick = { LegalComplianceUrls.openExternalUrl(context, activeUrl) },
+                            Button(
+                                onClick = { showHtmlPreview = !showHtmlPreview },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                             ) {
-                                Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Open Web URL", style = MaterialTheme.typography.labelSmall)
+                                Text(if (showHtmlPreview) "Hide Page" else "Open Page", style = MaterialTheme.typography.labelSmall)
                             }
                         }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            TextButton(
+                                onClick = { LegalComplianceUrls.shareHtmlAssetFile(context, assetFileName, selectedTab.name) },
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Export $assetFileName", style = MaterialTheme.typography.labelSmall)
+                            }
+                            TextButton(
+                                onClick = { showSetupGuide = !showSetupGuide },
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Icon(Icons.Default.HelpOutline, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Seeing 404 on GitHub?", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+
+                        if (showSetupGuide) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                shape = MaterialTheme.shapes.extraSmall,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        "How to make your GitHub URL live (takes 1 minute):",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        "1. In AI Studio top bar, tap 'GitHub' to push this project to your GitHub repo (all HTML pages are already in / and /docs).\n" +
+                                            "2. On GitHub.com, open your repo -> Settings -> Pages.\n" +
+                                            "3. Under 'Branch', select 'main' and '/ (root)' (or '/docs') and click Save.\n" +
+                                            "4. If your GitHub username or repo name differs, tap 'Edit Repo URL' above to match it.",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (showHtmlPreview) {
+                    Surface(
+                        tonalElevation = 1.dp,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(280.dp)
+                    ) {
+                        AndroidView(
+                            factory = { ctx ->
+                                WebView(ctx).apply {
+                                    settings.javaScriptEnabled = false
+                                    loadUrl("file:///android_asset/legal/$assetFileName")
+                                }
+                            },
+                            update = { webView ->
+                                webView.loadUrl("file:///android_asset/legal/$assetFileName")
+                            }
+                        )
                     }
                 }
 
@@ -254,11 +398,14 @@ fun LegalDocumentDialog(
                     }
 
                     LegalDocumentTab.DELETE_ACCOUNT_DATA -> {
+                        val delAccUrl = LegalComplianceUrls.deleteAccountUrl(githubBaseUrl)
+                        val delDataUrl = LegalComplianceUrls.deleteDataUrl(githubBaseUrl)
+
                         Text("Delete Account URL:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                            Text(LegalComplianceUrls.DELETE_ACCOUNT_URL, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                            Text(delAccUrl, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                             IconButton(onClick = {
-                                LegalComplianceUrls.copyUrlToClipboard(context, "Delete Account", LegalComplianceUrls.DELETE_ACCOUNT_URL)
+                                LegalComplianceUrls.copyUrlToClipboard(context, "Delete Account", delAccUrl)
                             }) {
                                 Icon(Icons.Default.ContentCopy, contentDescription = "Copy Delete Account URL", modifier = Modifier.size(18.dp))
                             }
@@ -266,9 +413,9 @@ fun LegalDocumentDialog(
 
                         Text("Delete Data URL:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                            Text(LegalComplianceUrls.DELETE_DATA_URL, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                            Text(delDataUrl, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                             IconButton(onClick = {
-                                LegalComplianceUrls.copyUrlToClipboard(context, "Delete Data", LegalComplianceUrls.DELETE_DATA_URL)
+                                LegalComplianceUrls.copyUrlToClipboard(context, "Delete Data", delDataUrl)
                             }) {
                                 Icon(Icons.Default.ContentCopy, contentDescription = "Copy Delete Data URL", modifier = Modifier.size(18.dp))
                             }
