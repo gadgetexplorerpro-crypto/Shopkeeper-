@@ -1,0 +1,6 @@
+{
+  "name": "ShopKeeper",
+  "description": "Offline retail, inventory, POS, and Khata ledger app for shops in Pakistan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

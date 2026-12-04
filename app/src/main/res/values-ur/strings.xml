@@ -1,0 +1,76 @@
+<resources>
+    <string name="app_name">شاپ کیپر</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">ہوم</string>
+    <string name="nav_pos">فروخت</string>
+    <string name="nav_inventory">اسٹاک</string>
+    <string name="nav_khata">کھاتہ</string>
+    <string name="nav_more">مزید</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title">شاپ کیپر میں خوش آمدید</string>
+    <string name="onboarding_welcome_subtitle">پاکستان کے دکانداروں، تھوک فروشوں اور سروس کاروبار کے لیے مکمل آف لائن کاروباری مینجمنٹ ایپ۔</string>
+    <string name="onboarding_select_language">اپنی زبان منتخب کریں</string>
+    <string name="onboarding_business_info">کاروبار کی معلومات</string>
+    <string name="onboarding_business_type">کاروبار کی قسم منتخب کریں</string>
+    <string name="onboarding_features">پسندیدہ خصوصیات</string>
+    <string name="onboarding_pin_title">ایپ سیکیورٹی پن (اختیاری)</string>
+    <string name="onboarding_pin_subtitle">اپنے مالی ریکارڈ کی حفاظت کے لیے 4 ہندسوں کا پن سیٹ کریں۔ آپ اسے بعد میں سیٹنگز سے بھی تبدیل کر سکتے ہیں۔</string>
+    <string name="action_next">جاری رکھیں</string>
+    <string name="action_back">واپس</string>
+    <string name="action_skip">چھوڑیں</string>
+    <string name="action_finish">ڈیش بورڈ کھولیں</string>
+    <string name="action_save">محفوظ کریں</string>
+    <string name="action_cancel">منسوخ</string>
+    <string name="action_delete">حذف کریں</string>
+    <string name="action_edit">ترمیم</string>
+    <string name="action_add">شامل کریں</string>
+    <string name="action_search">تلاش کریں</string>
+
+    <!-- Dashboard -->
+    <string name="period_daily">روزانہ</string>
+    <string name="period_weekly">ہفتہ وار</string>
+    <string name="period_monthly">ماہانہ</string>
+    <string name="period_yearly">سالانہ</string>
+    <string name="metric_sales">فروخت</string>
+    <string name="metric_purchases">خریداری</string>
+    <string name="metric_expenses">اخراجات</string>
+    <string name="metric_gross_profit">مجموعی منافع</string>
+    <string name="metric_net_profit">خالص منافع</string>
+    <string name="metric_customer_credit">گاہکوں کا ادھار</string>
+    <string name="metric_supplier_payable">سپلائرز کے واجبات</string>
+    <string name="metric_inventory_value">اسٹاک کی مالیت</string>
+    <string name="quick_new_sale">نئی فروخت</string>
+    <string name="quick_add_product">پراڈکٹ شامل کریں</string>
+    <string name="quick_add_purchase">خریداری شامل کریں</string>
+    <string name="quick_add_customer">گاہک شامل کریں</string>
+    <string name="quick_add_expense">خرچہ شامل کریں</string>
+    <string name="quick_receive_payment">ادائیگی وصول کریں</string>
+    <string name="empty_dashboard_title">آپ کا کھاتہ تیار ہے</string>
+    <string name="empty_dashboard_desc">ابھی تک کوئی لین دین درج نہیں ہوا۔ کاروباری اعدادوشمار دیکھنے کے لیے پہلی پراڈکٹ یا فروخت درج کریں۔</string>
+    <string name="empty_dashboard_cta">پہلی فروخت درج کریں</string>
+
+    <!-- Modules -->
+    <string name="module_purchases">خریداری</string>
+    <string name="module_expenses">اخراجات</string>
+    <string name="module_services">سروسز اور اپائنٹمنٹس</string>
+    <string name="module_reports">رپورٹس اور تجزیہ</string>
+    <string name="module_staff">اسٹاف اور آڈٹ لاگ</string>
+    <string name="module_subscription">شاپ کیپر پرو</string>
+    <string name="module_settings">سیٹنگز</string>
+    <string name="module_customers">گاہک</string>
+    <string name="module_suppliers">سپلائرز</string>
+
+    <!-- Security -->
+    <string name="pin_lock_title">شاپ کیپر پن درج کریں</string>
+    <string name="pin_invalid">غلط پن۔ دوبارہ کوشش کریں۔</string>
+    <string name="biometric_unlock">بایومیٹرک سے ان لاک کریں</string>
+
+    <!-- Common Errors -->
+    <string name="error_required_field">یہ خانہ ضروری ہے</string>
+    <string name="error_invalid_amount">درست رقم درج کریں</string>
+    <string name="error_insufficient_stock">اسٹاک ناکافی ہے</string>
+    <string name="error_duplicate_barcode">یہ بارکوڈ پہلے سے کسی دوسری پراڈکٹ کو تفویض ہے</string>
+    <string name="error_free_limit_reached">فری پلان کی حد پوری ہو گئی۔ لامحدود ریکارڈز کے لیے شاپ کیپر پرو حاصل کریں۔</string>
+</resources>
